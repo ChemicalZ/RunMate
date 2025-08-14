@@ -1,0 +1,6 @@
+.env
+secrets/
+.git
+.gitignore
+.dockerignore
+node_modules

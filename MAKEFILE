@@ -1,0 +1,86 @@
+# file: Makefile
+# Workout App - Migrations Toolkit
+# Usage: make [target]
+# Common targets:
+#   up            - start postgres
+#   down          - stop services
+#   logs          - tail postgres logs
+#   migrate-up    - apply all up migrations
+#   migrate-down  - rollback one step
+#   migrate-to N  - migrate to specific version N (e.g., N=1)
+#   migrate-force N - force set version to N (manual fix)
+#   migrate-new NAME=add_table - create new up/down migration pair
+
+SHELL := /bin/bash
+
+# Load environment variables from .env if present
+ifneq (,$(wildcard .env))
+	include .env
+	export
+endif
+
+# Defaults (can be overridden via .env)
+POSTGRES_USER ?= app
+POSTGRES_PASSWORD ?= app
+POSTGRES_DB ?= appdb
+POSTGRES_HOST ?= localhost
+POSTGRES_PORT ?= 5432
+
+DATABASE_URL ?= postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=disable
+
+MIGRATIONS_DIR := backend/migrations
+
+DOCKER_COMPOSE := docker-compose
+MIGRATE_IMAGE := migrate/migrate:4
+
+.PHONY: help
+help:
+	@grep -E '^[a-zA-Z0-9_\-]+:.*?# .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?# "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+.PHONY: up
+up:  ## start postgres
+	$(DOCKER_COMPOSE) up -d postgres
+
+.PHONY: down
+down: ## stop services
+	$(DOCKER_COMPOSE) down
+
+.PHONY: logs
+logs: ## tail postgres logs
+	$(DOCKER_COMPOSE) logs -f postgres
+
+.PHONY: migrate-up
+migrate-up: ## apply all up migrations
+	$(DOCKER_COMPOSE) run --rm -e DATABASE_URL="$(DATABASE_URL)" -v $$PWD/$(MIGRATIONS_DIR):/migrations $(MIGRATE_IMAGE) \
+		-path=/migrations -database "$(DATABASE_URL)" up
+
+.PHONY: migrate-down
+migrate-down: ## rollback one step
+	$(DOCKER_COMPOSE) run --rm -e DATABASE_URL="$(DATABASE_URL)" -v $$PWD/$(MIGRATIONS_DIR):/migrations $(MIGRATE_IMAGE) \
+		-path=/migrations -database "$(DATABASE_URL)" down 1
+
+.PHONY: migrate-to
+migrate-to: ## migrate to specific version N (usage: make migrate-to N=1)
+	@if [ -z "$(N)" ]; then echo "Specify N, e.g. make migrate-to N=1"; exit 1; fi
+	$(DOCKER_COMPOSE) run --rm -e DATABASE_URL="$(DATABASE_URL)" -v $$PWD/$(MIGRATIONS_DIR):/migrations $(MIGRATE_IMAGE) \
+		-path=/migrations -database "$(DATABASE_URL)" goto $(N)
+
+.PHONY: migrate-force
+migrate-force: ## force set version to N (usage: make migrate-force N=1)
+	@if [ -z "$(N)" ]; then echo "Specify N, e.g. make migrate-force N=1"; exit 1; fi
+	$(DOCKER_COMPOSE) run --rm -e DATABASE_URL="$(DATABASE_URL)" -v $$PWD/$(MIGRATIONS_DIR):/migrations $(MIGRATE_IMAGE) \
+		-path=/migrations -database "$(DATABASE_URL)" force $(N)
+
+.PHONY: migrate-new
+migrate-new: ## create new up/down migration pair (usage: make migrate-new NAME=add_users)
+	@if [ -z "$(NAME)" ]; then echo "Specify NAME, e.g. make migrate-new NAME=add_users"; exit 1; fi
+	@ts=$$(date +%Y%m%d%H%M%S); \
+	up="$(MIGRATIONS_DIR)/$${ts}_$(NAME)_up.sql"; \
+	down="$(MIGRATIONS_DIR)/$${ts}_$(NAME)_down.sql"; \
+	mkdir -p "$(MIGRATIONS_DIR)"; \
+	echo "-- file: $$up" > "$$up"; \
+	echo "BEGIN;\n\n-- Write your UP migration here\n\nCOMMIT;" >> "$$up"; \
+	echo "-- file: $$down" > "$$down"; \
+	echo "BEGIN;\n\n-- Write your DOWN migration here\n\nCOMMIT;" >> "$$down"; \
+	echo "Created $$up and $$down"
+

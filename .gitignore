@@ -1,32 +1,176 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# -------------------------------
+# Go build artifacts & caches
+# -------------------------------
+bin/
+build/
+dist/
+tmp/
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Code coverage profiles and other test artifacts
 *.out
-coverage.*
+*.a
+*.o
+
+# Go coverage & profiles
+coverage/
+coverage.*.out
+coverage.out
 *.coverprofile
-profile.cov
+*.cov
+*.lcov
+*.pprof
+cpu.prof
+mem.prof
+heap.prof
+profile*
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# Module caches (shouldn't live in repo, but some tools drop caches)
+.gocache/
+.golangci.yml.cache/
+.golangci-lint.cache/
+.golintcache/
+.go-work.sum
 
-# Go workspace file
-go.work
-go.work.sum
+# -------------------------------
+# Dependencies
+# -------------------------------
+# If you decide to vendor, remove the next line.
+vendor/
 
-# env file
+# -------------------------------
+# Environment, credentials & secrets
+# -------------------------------
 .env
+.env.*
+!.env.example
+*.env.local
+*.envrc
+*.envrc.local
+*.secret
+secrets/
+secret/
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+*.keystore
+*.jks
+*.p7s
+*.asc
+*.gpg
+*.kdbx
+*credential*
+*credentials*
+*secret*.*json
+*service_account*.json
+*_sa.json
+firebase-adminsdk-*.json
+client_secret*.json
+oauth_client*.json
+*.token
+*.tokens
+*.jwt
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# -------------------------------
+# Logs & runtime junk
+# -------------------------------
+*.log
+logs/
+log/
+*.pid
+*.pid.lock
+
+# -------------------------------
+# Local data & DB artifacts
+# -------------------------------
+data/
+pgdata/
+postgres-data/
+dump/
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+*.db.lock
+
+# -------------------------------
+# Docker / compose (local-only)
+# -------------------------------
+docker-compose.override.yml
+.docker/
+.docker.local/
+.dockerignore.local
+
+# -------------------------------
+# Editor / IDE files
+# -------------------------------
+# GoLand / JetBrains
+.idea/
+# VS Code (in case you open the repo there)
+.vscode/
+.code-workspace
+
+# -------------------------------
+# OS cruft
+# -------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.Trashes
+.Spotlight-V100
+.fseventsd
+
+# -------------------------------
+# Misc backups & swaps
+# -------------------------------
+*~
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# -------------------------------
+# API tools / HTTP client artifacts
+# -------------------------------
+.http/
+.rest/
+*.http
+*.rest
+
+# -------------------------------
+# Binary fixtures (avoid accidental blobs)
+# -------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# -------------------------------
+# Air (live reload)
+# -------------------------------
+# Air compiles to ./tmp by default (tmp_dir="tmp") and runs ./tmp/main;
+# keep the config tracked, ignore the build outputs and optional alt tmp dir.
+tmp/main
+tmp/main.exe
+.air/
+!.air.toml
+
+# -------------------------------
+# Keep essential Go files
+# -------------------------------
+!go.mod
+!go.sum

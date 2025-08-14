@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: runmate_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Ephemeral container for running migrations via `make migrate-*`
+  migrate:
+    image: migrate/migrate:4
+    profiles: ["migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: [ "sleep", "infinity" ]
+    volumes:
+      - ./backend/migrations:/migrations:ro
+
+volumes:
+  pgdata: {}
